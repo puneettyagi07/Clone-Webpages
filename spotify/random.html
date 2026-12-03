@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic JS Overlay Player</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            margin: 0;
+            padding: 30px;
+        }
+
+        /* Grid layout for the song list */
+        .con {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* Individual clickable song card */
+        .song-card {
+            background: #1e1e1e;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            text-align: center;
+        }
+
+        .song-card:hover {
+            transform: translateY(-5px);
+            background: #2a2a2a;
+        }
+
+        .song-img img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .song-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 12px;
+        }
+
+        .song-artist {
+            font-size: 14px;
+            color: #b3b3b3;
+            margin-top: 4px;
+        }
+
+        /* JS Created Overlay Styles */
+        .popup-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .popup-overlay.active {
+            display: flex;
+        }
+
+        .show {
+            background: #242424;
+            padding: 28px;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            max-width: 320px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .show img {
+            height: 210px;
+            width: 210px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-top: 8px;
+            margin-bottom: 14px;
+        }
+
+        .show h2 {
+            font-size: 22px;
+            margin: 4px 0;
+        }
+
+        .show p {
+            font-size: 14px;
+            color: #b3b3b3;
+            margin: 0 0 18px 0;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 16px;
+            font-size: 28px;
+            background: none;
+            border: none;
+            color: #ffffff;
+            cursor: pointer;
+        }
+
+        .close-btn:hover {
+            color: #ff5555;
+        }
+
+        .forwardBackwardBtn {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            width: 100%;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .controlBtn {
+            background: #333333;
+            border: none;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s;
+        }
+
+        .controlBtn:hover {
+            background: #1db954;
+            transform: scale(1.08);
+        }
+
+        .controlBtn svg {
+            width: 16px;
+            height: 16px;
+            fill: #ffffff;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HTML me sirf cards container hai, overlay nahi -->
+    <div class="con"></div>
+
+    <script>
+        const songs = [
+            {
+                id: 0,
+                title: "Alfaaz",
+                artist: "Hamza Malik, Zain Zohaib",
+                img: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=400&q=80",
+                src: "songs/Alfaaz Hamza Malik x Zain Zohaib Official Visualiser.mp3"
+            },
+            {
+                id: 1,
+                title: "Sammi Meri Waar (Acoustic)",
+                artist: "Sourav Verma",
+                img: "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&q=80",
+                src: "songs/Coke Studio Season 8 Sammi Meri Waar Umair Jaswal Quratulain Balouch.mp3"
+            },
+            {
+                id: 2,
+                title: "Banger",
+                artist: "Badshah, Hiten, Sharvi Yadav",
+                img: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80",
+                src: "songs/BANGER (Official Music Video) Badshah x Sharvi x Hiten ft Aveera Singh _ #desihiphop [sY45iA7PFS8].mp3"
+            },
+            {
+                id: 3,
+                title: "Rathinamo - Female Version",
+                artist: "Saurav Srisan, Tanisha Gnanavel",
+                img: "https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=400&q=80",
+                src: "songs/Rathinamo (feat. Tanisha Gnanavel) (Female Version) [SmXnQZ0Hvjw].mp3"
+            },
+            {
+                id: 4,
+                title: "Bari",
+                artist: "Pritam, Jazz Dee",
+                img: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=400&q=80",
+                src: "songs/NIJJAR & Jazz Dee - Bari.mp3"
+            }
+        ];
+
+        const con = document.querySelector(".con");
+        let currentIndex = 0;
+        let audio = new Audio();
+
+        // 1. Cards Render Karo
+        songs.forEach((item) => {
+            con.innerHTML += `
+                <div class="song-card" data-id="${item.id}">
+                    <div class="song-img"><img src="${item.img}" alt="${item.title}"></div>
+                    <div class="song-title">${item.title}</div>
+                    <div class="song-artist">${item.artist}</div>
+                </div>
+            `;
+        });
+
+        // 2. Poora Overlay Sirf JavaScript Se Create Karo
+        const popupOverlay = document.createElement("div");
+        popupOverlay.className = "popup-overlay";
+        popupOverlay.id = "popupOverlay";
+
+        popupOverlay.innerHTML = `
+            <div class="show">
+                <button class="close-btn" id="closeBtn">&times;</button>
+                <img id="popupImg" src="" alt="Song Cover">
+                <h2 id="popupTitle"></h2>
+                <p id="popupArtist"></p>
+                <div class="forwardBackwardBtn">
+                    <button class="controlBtn" id="prevBtn" title="Click: Restart | Double-Click: Previous">
+                        <svg viewBox="0 0 16 16">
+                            <path d="M3.3 1a.7.7 0 0 1 .7.7v5.15l9.95-5.744a.7.7 0 0 1 1.05.606v12.575a.7.7 0 0 1-1.05.607L4 9.149V14.3a.7.7 0 0 1-.7.7H1.7a.7.7 0 0 1-.7-.7V1.7a.7.7 0 0 1 .7-.7h1.6z" />
+                        </svg>
+                    </button>
+                    <button class="controlBtn" id="nextBtn" title="Next">
+                        <svg viewBox="0 0 16 16">
+                            <path d="M12.7 1a.7.7 0 0 0-.7.7v5.15L2.05 1.107A.7.7 0 0 0 1 1.712v12.575a.7.7 0 0 0 1.05.607L12 9.149V14.3a.7.7 0 0 0 .7.7h1.6a.7.7 0 0 0 .7-.7V1.7a.7.7 0 0 0-.7-.7h-1.6z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        `;
+
+        // Body me JS-created overlay ko append karo
+        document.body.appendChild(popupOverlay);
+
+        // 3. JS-Created Elements Ko Select Karo
+        const closeBtn = popupOverlay.querySelector("#closeBtn");
+        const popupImg = popupOverlay.querySelector("#popupImg");
+        const popupTitle = popupOverlay.querySelector("#popupTitle");
+        const popupArtist = popupOverlay.querySelector("#popupArtist");
+        const prevBtn = popupOverlay.querySelector("#prevBtn");
+        const nextBtn = popupOverlay.querySelector("#nextBtn");
+
+        // Song Load aur Popup Update Function
+        function openSongPopup(index) {
+            currentIndex = index;
+            const selectedSong = songs[currentIndex];
+
+            popupImg.src = selectedSong.img;
+            popupTitle.textContent = selectedSong.title;
+            popupArtist.textContent = selectedSong.artist;
+
+            audio.src = selectedSong.src;
+            audio.play().catch(() => {});
+
+            popupOverlay.classList.add("active");
+        }
+
+        // 4. Card Click Event
+        const songCards = document.querySelectorAll(".song-card");
+        songCards.forEach((card) => {
+            card.addEventListener("click", () => {
+                const cardId = Number(card.getAttribute("data-id"));
+                const index = songs.findIndex((song) => song.id === cardId);
+                if (index !== -1) {
+                    openSongPopup(index);
+                }
+            });
+        });
+
+        // 5. Prev (Single Click = Restart | Double Click = Previous) & Next Events
+        let clickTimer = null;
+        prevBtn.addEventListener("click", () => {
+            if (clickTimer === null) {
+                clickTimer = setTimeout(() => {
+                    audio.currentTime = 0;
+                    audio.play().catch(() => {});
+                    clickTimer = null;
+                }, 250);
+            } else {
+                clearTimeout(clickTimer);
+                clickTimer = null;
+                const prevIndex = (currentIndex - 1 + songs.length) % songs.length;
+                openSongPopup(prevIndex);
+            }
+        });
+
+        nextBtn.addEventListener("click", () => {
+            const nextIndex = (currentIndex + 1) % songs.length;
+            openSongPopup(nextIndex);
+        });
+
+        // 6. Close Events
+        closeBtn.addEventListener("click", () => {
+            popupOverlay.classList.remove("active");
+            audio.pause();
+        });
+
+        popupOverlay.addEventListener("click", (e) => {
+            if (e.target === popupOverlay) {
+                popupOverlay.classList.remove("active");
+                audio.pause();
+            }
+        });
+    </script>
+</body>
+
+</html>
